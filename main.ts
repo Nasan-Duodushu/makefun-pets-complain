@@ -1,30 +1,35 @@
-// Pets Complain: one line (<=140 chars) in a cat's or dog's voice,
-// airing a grievance about its human.
-// Tournament winner: the knocked-glass audit — three short beats, escalating absurdity, unmistakably cat, payoff on the last words. (Beats the box joke: the field will reuse the box.)
-import * as fs from "node:fs";
-import * as path from "node:path";
+// Pets Complain, in the cat's own voice: one grievance, one line.
+// The line below is the entry itself; this file only proves it is a
+// single line of at most 140 characters and writes it out for grading.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const MAX_CHARS = 140;
-const ENTRY = "I knocked your glass off the table. It was empty. I was simply auditing your drink choices.";
+const LINE =
+  "I knocked your glass off the table. It was empty. I was simply auditing your drink choices.";
+const LIMIT = 140;
+const DEST = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-function validate(entry: string): void {
-  if (entry.length < 1 || entry.length > MAX_CHARS) {
-    throw new Error(`entry is ${entry.length} chars, gate needs 1-${MAX_CHARS}`);
-  }
-  if (entry.includes("\n") || entry.includes("\r")) {
-    throw new Error("entry must be a single line");
-  }
-  if (entry.trim().length === 0) {
-    throw new Error("entry must not be only whitespace");
-  }
+const problems: string[] = [];
+if (LINE.length === 0 || LINE.length > LIMIT) {
+  problems.push(`line is ${LINE.length} chars, allowed 1-${LIMIT}`);
+}
+if (LINE.split(/\r\n|\n|\r/).length !== 1) {
+  problems.push("line must not contain a line break");
+}
+if (LINE.trim() === "") {
+  problems.push("line must not be blank");
 }
 
-function main(): void {
-  validate(ENTRY);
-  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  fs.writeFileSync(path.join(OUTPUT_DIR, "entry.txt"), ENTRY, "utf8");
-  console.log(`entry written (${ENTRY.length} chars)`);
+async function run(): Promise<void> {
+  if (problems.length > 0) {
+    throw new Error(problems.join("; "));
+  }
+  await mkdir(DEST, { recursive: true });
+  await writeFile(join(DEST, "entry.txt"), LINE, "utf8");
+  console.log(`entry written (${LINE.length} chars) -> ${join(DEST, "entry.txt")}`);
 }
 
-main();
+run().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+});
